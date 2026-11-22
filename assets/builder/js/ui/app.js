@@ -343,7 +343,7 @@ export class BuilderApp {
   replaceLinkGraph(text) {
     const { graph, stats } = LinkGraph.parse(text);
     if (graph.isEmpty) {
-      this.toast(t('No usable links in that text — is it maps-cache/link_graph_v2.txt?'), 'error');
+      this.toast(t('No usable links in that text — is it maps-cache/link_graph_v3.txt?'), 'error');
       return false;
     }
     this._linkGraph = graph;
@@ -395,8 +395,9 @@ export class BuilderApp {
       this.toast(t('Nothing to export — no link graph is loaded.'), 'error');
       return;
     }
-    downloadText('link_graph_v2.txt', text);
-    this.toast(t('Saved {name}.', { name: 'link_graph_v2.txt' }), 'ok');
+    const name = this._linkGraph.hasV3Data() ? 'link_graph_v3.txt' : 'link_graph_v2.txt';
+    downloadText(name, text);
+    this.toast(t('Saved {name}.', { name }), 'ok');
   }
 
   /** @returns {LinkGraph} the graph the preview is generated against */

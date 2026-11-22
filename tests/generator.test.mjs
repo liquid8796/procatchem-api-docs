@@ -99,7 +99,7 @@ test('route mode without a link graph reports a problem instead of emitting a st
   const result = generate(config, EMPTY_GRAPH);
 
   assert.equal(result.plan.problems.length, 1);
-  assert.match(result.plan.problems[0], /link_graph_v2\.txt/);
+  assert.match(result.plan.problems[0], /link_graph_v3\.txt/);
   assert.equal(result.plan.travels, false);
   // Still a valid script — it just hunts in place rather than emitting bad hops.
   assertSound(result, 'route-no-graph');

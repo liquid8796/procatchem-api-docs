@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: PROCatchem Lua Script API
   summary: Lua API reference for PROCatchem script authors, including notification helpers.
-  version: 1.0.112
+  version: 1.0.113
   description: "This documentation describes the Lua functions exposed by PROCatchem to user scripts.\n\
     \nThe API is represented as OpenAPI pseudo-endpoints so it can be rendered with Redoc/Redocly and\
     \ deployed as a static documentation site. These are not HTTP endpoints. Each operation describes\
@@ -6423,11 +6423,7 @@ paths:
       - Path actions
       operationId: talkToNpc
       summary: talkToNpc()
-      description: "**Lua global function**\n\n```lua\nresult = talkToNpc(npcName)\n```\n\nMoves then\
-        \ talk to NPC specified by its name.\n\n**Practical scenario**\n\nUse this in `onPathAction()`\
-        \ and return immediately so only one overworld action is issued in the frame.\n\n```lua\nfunction\
-        \ onPathAction()\n    function onPathAction()\n    local result = talkToNpc(\"Nurse Joy\")\n \
-        \   return\nend\n    return\nend\n```"
+      description: "**Lua global function**\n\n```lua\nresult = talkToNpc(npcName [, answer...])\n```\n\nMoves then talks to the NPC with that name; optional answers as in talkToNpcOnCell.\n\n**Practical scenario**\n\nUse it in onPathAction() and return its result.\n\n**Behavior**\n\nFatal when no NPC with that name is on the map. (PROCatchem 1.0.450.)\n\n```lua\nfunction onPathAction()\n    return talkToNpc(\"Old Man\", 1)\nend\n```"
       requestBody:
         required: true
         content:
@@ -6437,35 +6433,31 @@ paths:
               properties:
                 npcName:
                   type: string
-                  description: Exact or documented NPC name.
+                  description: "NPC name."
+                answers:
+                  type: array
+                  items: {}
+                  description: "Answers for the choice prompts, as in talkToNpcOnCell."
               required:
               - npcName
-            example:
-              npcName: Nurse Joy
       responses:
         '200':
-          description: Lua return value.
+          description: "Lua return value: true when the bot starts walking / talking"
           content:
             application/json:
               schema:
                 type: boolean
-              example: true
-      x-lua-signature: result = talkToNpc(npcName)
+      x-lua-signature: "result = talkToNpc(npcName [, answer...])"
       x-codeSamples:
       - lang: Lua
-        source: "function onPathAction()\n    function onPathAction()\n    local result = talkToNpc(\"\
-          Nurse Joy\")\n    return\nend\n    return\nend"
+        source: "function onPathAction()\n    return talkToNpc(\"Old Man\", 1)\nend"
   /lua/path-actions/talktonpconcell:
     post:
       tags:
       - Path actions
       operationId: talkToNpcOnCell
       summary: talkToNpcOnCell()
-      description: "**Lua global function**\n\n```lua\nresult = talkToNpcOnCell(cellX, cellY)\n```\n\n\
-        Moves then talk to NPC located on the specified cell.\n\n**Practical scenario**\n\nUse this in\
-        \ `onPathAction()` and return immediately so only one overworld action is issued in the frame.\n\
-        \n```lua\nfunction onPathAction()\n    function onPathAction()\n    local result = talkToNpcOnCell(10,\
-        \ 15)\n    return\nend\n    return\nend\n```"
+      description: "**Lua global function**\n\n```lua\nresult = talkToNpcOnCell(cellX, cellY [, answer...])\n```\n\nMoves then talks to the NPC on the cell; optional answers pick the choices of that conversation.\n\n**Practical scenario**\n\nUse it in onPathAction() and return its result. NPC transports (stones, burrows, Diglett holes) use the answers recorded in link_graph_v3.txt.\n\n**Behavior**\n\nThe answers are queued only when the talk packet is sent, so walking to the NPC cannot hand them to another dialog. Older PROCatchem ignores the extra arguments (option 1). (PROCatchem 1.0.450.)\n\n```lua\nfunction onPathAction()\n    -- Indigo Plateau Diglett: option 2 = Mt. Silver Exterior\n    return talkToNpcOnCell(14, 30, 2)\nend\n```"
       requestBody:
         required: true
         content:
@@ -6475,29 +6467,28 @@ paths:
               properties:
                 cellX:
                   type: integer
-                  description: Value passed to the `cellX` parameter.
+                  description: "NPC cell X."
                 cellY:
                   type: integer
-                  description: Value passed to the `cellY` parameter.
+                  description: "NPC cell Y."
+                answers:
+                  type: array
+                  items: {}
+                  description: "Answers for this conversation's choice prompts, in order: option numbers (1..) or option texts, or one table of them."
               required:
               - cellX
               - cellY
-            example:
-              cellX: 10
-              cellY: 15
       responses:
         '200':
-          description: Lua return value.
+          description: "Lua return value: true when the bot starts walking / talking"
           content:
             application/json:
               schema:
                 type: boolean
-              example: true
-      x-lua-signature: result = talkToNpcOnCell(cellX, cellY)
+      x-lua-signature: "result = talkToNpcOnCell(cellX, cellY [, answer...])"
       x-codeSamples:
       - lang: Lua
-        source: "function onPathAction()\n    function onPathAction()\n    local result = talkToNpcOnCell(10,\
-          \ 15)\n    return\nend\n    return\nend"
+        source: "function onPathAction()\n    -- Indigo Plateau Diglett: option 2 = Mt. Silver Exterior\n    return talkToNpcOnCell(14, 30, 2)\nend"
   /lua/path-actions/usepokecenter:
     post:
       tags:
@@ -7220,11 +7211,7 @@ paths:
       - Path actions
       operationId: releasePokemonFromTeam
       summary: releasePokemonFromTeam()
-      description: "**Lua global function**\n\n```lua\nresult = releasePokemonFromTeam(pokemonUid)\n```\n\
-        \nReleases the specified pokemon in the team.\n\n**Practical scenario**\n\nUse this in `onPathAction()`\
-        \ and return immediately so only one overworld action is issued in the frame.\n\n```lua\nfunction\
-        \ onPathAction()\n    function onPathAction()\n    local result = releasePokemonFromTeam(1)\n\
-        \    return\nend\n    return\nend\n```"
+      description: "**Lua global function**\n\n```lua\nresult = releasePokemonFromTeam(slot)\n```\n\nReleases the team Pokémon in slot 1-6. It no longer needs the PC open.\n\n**Practical scenario**\n\nOut of battle.\n\n**Behavior**\n\nNot possible in battle, and never your last Pokémon. (PROCatchem 1.0.438.)\n\n```lua\nfunction onPathAction()\n    if getTeamSize() > 1 and getPokemonLevel(6) < 5 then return releasePokemonFromTeam(6) end\n    return moveToGrass()\nend\n```"
       requestBody:
         required: true
         content:
@@ -7232,27 +7219,22 @@ paths:
             schema:
               type: object
               properties:
-                pokemonUid:
+                slot:
                   type: integer
-                  description: Stable Pokémon database/unique identifier returned by the corresponding
-                    query API.
+                  description: "Team slot 1-6."
               required:
-              - pokemonUid
-            example:
-              pokemonUid: 1
+              - slot
       responses:
         '200':
-          description: Lua return value.
+          description: "Lua return value: true when the release was sent"
           content:
             application/json:
               schema:
                 type: boolean
-              example: true
-      x-lua-signature: result = releasePokemonFromTeam(pokemonUid)
+      x-lua-signature: "result = releasePokemonFromTeam(slot)"
       x-codeSamples:
       - lang: Lua
-        source: "function onPathAction()\n    function onPathAction()\n    local result = releasePokemonFromTeam(1)\n\
-          \    return\nend\n    return\nend"
+        source: "function onPathAction()\n    if getTeamSize() > 1 and getPokemonLevel(6) < 5 then return releasePokemonFromTeam(6) end\n    return moveToGrass()\nend"
   /lua/pc-storage/releasepokemonfrompc:
     post:
       tags:
@@ -7538,10 +7520,7 @@ paths:
       - Dialog functions
       operationId: pushDialogAnswer
       summary: pushDialogAnswer()
-      description: "**Lua global function**\n\n```lua\npushDialogAnswer(answerValue)\n```\n\nAdds the\
-        \ specified answer to the answer queue. It will be used in the next dialog.\n\n**Practical scenario**\n\
-        \nQueue the expected answer before interacting with the NPC that will open the dialog.\n\n```lua\n\
-        function onPathAction()\n    pushDialogAnswer(\"Yes\")\n    talkToNpc(\"Nurse Joy\")\nend\n```"
+      description: "**Lua global function**\n\n```lua\npushDialogAnswer(answerValue)\n```\n\nAdds the specified answer to the answer queue. It will be used in the next dialog.\n\n**Practical scenario**\n\nPrefer the answers of talkToNpcOnCell / talkToNpc: they are queued when the talk starts.\n\n**Behavior**\n\nSince 1.0.450 queued answers survive a \"continue\" page before the question; they are cleared when the conversation ends. Text also matches without the number and colour tags (\"Route 22\" = \"1. Route 22\"). (PROCatchem 1.0.450.)\n\n```lua\nfunction onPathAction()\n    pushDialogAnswer(\"Mt. Silver Exterior\")\n    return talkToNpcOnCell(11, 5)\nend\n```"
       requestBody:
         required: true
         content:
@@ -7550,26 +7529,16 @@ paths:
               type: object
               properties:
                 answerValue:
-                  description: Any Lua value.
-                  oneOf:
-                  - type: string
-                  - type: number
-                  - type: boolean
-                  - type: object
-                  - type: array
-                    items: {}
+                  description: "Option number (1..) or option text."
               required:
               - answerValue
-            example:
-              answerValue: {}
       responses:
-        '204':
-          description: No Lua return value.
-      x-lua-signature: pushDialogAnswer(answerValue)
+        '200':
+          description: "Lua return value."
+      x-lua-signature: "pushDialogAnswer(answerValue)"
       x-codeSamples:
       - lang: Lua
-        source: "function onPathAction()\n    pushDialogAnswer(\"Yes\")\n    talkToNpc(\"Nurse Joy\")\n\
-          end"
+        source: "function onPathAction()\n    pushDialogAnswer(\"Mt. Silver Exterior\")\n    return talkToNpcOnCell(11, 5)\nend"
   /lua/items-and-shop/useitem:
     post:
       tags:
@@ -8624,10 +8593,7 @@ paths:
       - Bot configuration
       operationId: setAfkTimeout
       summary: setAfkTimeout()
-      description: "**Lua global function**\n\n```lua\nresult = setAfkTimeout(value)\n```\n\nSets afk\
-        \ timeout for BOT\n\n**Practical scenario**\n\nSet this during startup or when changing modes,\
-        \ rather than writing it every frame.\n\n```lua\nfunction onStart()\n    function onStart()\n\
-        \    local result = setAfkTimeout(1)\nend\nend\n```"
+      description: "**Lua global function**\n\n```lua\nresult = setAfkTimeout(seconds)\n```\n\nSame as setAfk(seconds); available in every PROCatchem build since 1.0.447 (the Script Builder uses it).\n\n**Practical scenario**\n\nCall in onStart().\n\n**Behavior**\n\nBefore 1.0.447 it existed only in DEBUG builds. (PROCatchem 1.0.447.)\n\n```lua\nfunction onStart()\n    setAfkTimeout(300)\nend\n```"
       requestBody:
         required: true
         content:
@@ -8635,26 +8601,22 @@ paths:
             schema:
               type: object
               properties:
-                value:
+                seconds:
                   type: integer
-                  description: Value to store or send.
+                  description: "AFK timeout in seconds."
               required:
-              - value
-            example:
-              value: 1
+              - seconds
       responses:
         '200':
-          description: Lua return value.
+          description: "Lua return value: true when applied"
           content:
             application/json:
               schema:
                 type: boolean
-              example: true
-      x-lua-signature: result = setAfkTimeout(value)
+      x-lua-signature: "result = setAfkTimeout(seconds)"
       x-codeSamples:
       - lang: Lua
-        source: "function onStart()\n    function onStart()\n    local result = setAfkTimeout(1)\nend\n\
-          end"
+        source: "function onStart()\n    setAfkTimeout(300)\nend"
   /lua/chat/closechannel:
     post:
       tags:
@@ -9039,3 +9001,501 @@ paths:
       - lang: Lua
         source: "function onPathAction()\n    if not isSurfing() then\n        useSurf()\n        return\n\
           \    end\n\n    moveToWater()\nend"
+  /lua/battle-actions/megaevolve:
+    post:
+      tags:
+      - Battle actions
+      operationId: megaEvolve
+      summary: megaEvolve()
+      description: "**Lua global function**\n\n```lua\nresult = megaEvolve()\n```\n\nTurns Mega Evolution on for the NEXT move of the active Pokémon.\n\n**Practical scenario**\n\nBattle only. It is not an action: call a move (attack(), useMove(...)) right after it in the same onBattleAction().\n\n**Behavior**\n\nReturns false when the active Pokémon cannot Mega Evolve (no own Mega Stone, already used this battle). The Mega Evolution is sent together with the next move. (PROCatchem 1.0.421.)\n\n```lua\nfunction onBattleAction()\n    if canMegaEvolve() then megaEvolve() end\n    return attack()\nend\n```"
+      responses:
+        '200':
+          description: "Lua return value: true when Mega Evolution was armed"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = megaEvolve()"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onBattleAction()\n    if canMegaEvolve() then megaEvolve() end\n    return attack()\nend"
+  /lua/battle-actions/zmove:
+    post:
+      tags:
+      - Battle actions
+      operationId: zMove
+      summary: zMove()
+      description: "**Lua global function**\n\n```lua\nresult = zMove()\n```\n\nTurns Z-Move on for the next move (only moves that fit the held Z-Crystal can be used).\n\n**Practical scenario**\n\nBattle only, once per battle. Not an action: choose a fitting move right after it.\n\n**Behavior**\n\nReturns false when no Z-Move is possible. Use useZMove() to arm and use it in one call. (PROCatchem 1.0.421.)\n\n```lua\nfunction onBattleAction()\n    if canZMove(\"Thunderbolt\") then zMove() return useMove(\"Thunderbolt\") end\n    return attack()\nend\n```"
+      responses:
+        '200':
+          description: "Lua return value: true when Z-Move was armed"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = zMove()"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onBattleAction()\n    if canZMove(\"Thunderbolt\") then zMove() return useMove(\"Thunderbolt\") end\n    return attack()\nend"
+  /lua/battle-actions/usezmove:
+    post:
+      tags:
+      - Battle actions
+      operationId: useZMove
+      summary: useZMove()
+      description: "**Lua global function**\n\n```lua\nresult = useZMove([moveName])\n```\n\nUses a Z-Move right away; without a name it picks the strongest move that fits the crystal.\n\n**Practical scenario**\n\nBattle only, once per battle. Return its result from onBattleAction().\n\n**Behavior**\n\nReturns false when no Z-Move is possible (no crystal, no fitting move with PP, already used). (PROCatchem 1.0.421.)\n\n```lua\nfunction onBattleAction()\n    if canZMove() then return useZMove() end\n    return attack()\nend\n```"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                moveName:
+                  type: string
+                  description: "Move that fits the Z-Crystal. Omitted: the strongest fitting move."
+      responses:
+        '200':
+          description: "Lua return value: true when the Z-Move was sent"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = useZMove([moveName])"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onBattleAction()\n    if canZMove() then return useZMove() end\n    return attack()\nend"
+  /lua/battle-actions/cancelbattlechoice:
+    post:
+      tags:
+      - Battle actions
+      operationId: cancelBattleChoice
+      summary: cancelBattleChoice()
+      description: "**Lua global function**\n\n```lua\nresult = cancelBattleChoice()\n```\n\nTakes back the move / switch you sent this turn while the opponent is still choosing (PvP only).\n\n**Practical scenario**\n\nPvP battles only. In NPC and wild battles the server answers at once, so there is nothing to cancel.\n\n**Behavior**\n\nReturns false outside PvP or when no choice is pending. (PROCatchem 1.0.433.)\n\n```lua\nfunction onBattleAction()\n    if wrongMoveSent then return cancelBattleChoice() end\n    return attack()\nend\n```"
+      responses:
+        '200':
+          description: "Lua return value: true when the cancel was sent"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = cancelBattleChoice()"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onBattleAction()\n    if wrongMoveSent then return cancelBattleChoice() end\n    return attack()\nend"
+  /lua/battle-actions/teampreviewready:
+    post:
+      tags:
+      - Battle actions
+      operationId: teamPreviewReady
+      summary: teamPreviewReady()
+      description: "**Lua global function**\n\n```lua\nresult = teamPreviewReady([slot])\n```\n\nPresses Ready in the team preview of a normal challenge, with the given team slot as your lead.\n\n**Practical scenario**\n\nCall while isTeamPreview() is true. It can be called again to change the lead before the battle starts.\n\n**Behavior**\n\nReturns false when no team preview is open or the slot is invalid. (PROCatchem 1.0.425.)\n\n```lua\nfunction onBattleAction()\n    if isTeamPreview() then return teamPreviewReady(2) end\n    return attack()\nend\n```"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                slot:
+                  type: integer
+                  description: "Team slot 1-6 to lead with. Omitted: the first Pokémon."
+      responses:
+        '200':
+          description: "Lua return value: true when Ready was sent"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = teamPreviewReady([slot])"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onBattleAction()\n    if isTeamPreview() then return teamPreviewReady(2) end\n    return attack()\nend"
+  /lua/battle-state/canmegaevolve:
+    post:
+      tags:
+      - Battle state
+      operationId: canMegaEvolve
+      summary: canMegaEvolve()
+      description: "**Lua global function**\n\n```lua\nresult = canMegaEvolve()\n```\n\nTrue when the active Pokémon holds its own Mega Stone and Mega Evolution was not used yet in this battle.\n\n**Practical scenario**\n\nBattle only. Check it before megaEvolve().\n\n**Behavior**\n\nReturns false outside battle conditions that allow Mega Evolution. (PROCatchem 1.0.421.)\n\n```lua\nif canMegaEvolve() then megaEvolve() end\n```"
+      responses:
+        '200':
+          description: "Lua return value: true when Mega Evolution is possible"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = canMegaEvolve()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if canMegaEvolve() then megaEvolve() end"
+  /lua/battle-state/hasmegaevolved:
+    post:
+      tags:
+      - Battle state
+      operationId: hasMegaEvolved
+      summary: hasMegaEvolved()
+      description: "**Lua global function**\n\n```lua\nresult = hasMegaEvolved()\n```\n\nTrue when Mega Evolution was already used in this battle.\n\n**Practical scenario**\n\nBattle only.\n\n**Behavior**\n\nResets when a new battle starts. (PROCatchem 1.0.421.)\n\n```lua\nif not hasMegaEvolved() and canMegaEvolve() then megaEvolve() end\n```"
+      responses:
+        '200':
+          description: "Lua return value: true when Mega was already used this battle"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = hasMegaEvolved()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if not hasMegaEvolved() and canMegaEvolve() then megaEvolve() end"
+  /lua/battle-state/canzmove:
+    post:
+      tags:
+      - Battle state
+      operationId: canZMove
+      summary: canZMove()
+      description: "**Lua global function**\n\n```lua\nresult = canZMove([moveName])\n```\n\nTrue when a Z-Move is possible (optionally with that move).\n\n**Practical scenario**\n\nBattle only.\n\n**Behavior**\n\nFalse when the Z-Move was used, no crystal is held, or no fitting move has PP. (PROCatchem 1.0.421.)\n\n```lua\nif canZMove() then return useZMove() end\n```"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                moveName:
+                  type: string
+                  description: "Check this move only. Omitted: any fitting move."
+      responses:
+        '200':
+          description: "Lua return value: true when a Z-Move is possible"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = canZMove([moveName])"
+      x-codeSamples:
+      - lang: Lua
+        source: "if canZMove() then return useZMove() end"
+  /lua/battle-state/hasusedzmove:
+    post:
+      tags:
+      - Battle state
+      operationId: hasUsedZMove
+      summary: hasUsedZMove()
+      description: "**Lua global function**\n\n```lua\nresult = hasUsedZMove()\n```\n\nTrue when the Z-Move was already used in this battle.\n\n**Practical scenario**\n\nBattle only.\n\n**Behavior**\n\nResets when a new battle starts. (PROCatchem 1.0.421.)\n\n```lua\nif not hasUsedZMove() and canZMove() then return useZMove() end\n```"
+      responses:
+        '200':
+          description: "Lua return value: true when the Z-Move was already used"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = hasUsedZMove()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if not hasUsedZMove() and canZMove() then return useZMove() end"
+  /lua/battle-state/isteampreview:
+    post:
+      tags:
+      - Battle state
+      operationId: isTeamPreview
+      summary: isTeamPreview()
+      description: "**Lua global function**\n\n```lua\nresult = isTeamPreview()\n```\n\nTrue while the team preview of a normal challenge is open.\n\n**Practical scenario**\n\nUse it in onBattleAction() before teamPreviewReady().\n\n**Behavior**\n\nFalse in wild, NPC and random PvP battles without preview. (PROCatchem 1.0.425.)\n\n```lua\nif isTeamPreview() then return teamPreviewReady(1) end\n```"
+      responses:
+        '200':
+          description: "Lua return value: true while the team preview is open"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = isTeamPreview()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if isTeamPreview() then return teamPreviewReady(1) end"
+  /lua/battle-state/getweather:
+    post:
+      tags:
+      - Battle state
+      operationId: getWeather
+      summary: getWeather()
+      description: "**Lua global function**\n\n```lua\nresult = getWeather()\n```\n\nCurrent battle weather.\n\n**Practical scenario**\n\nBattle only. Display data read from the battle text.\n\n**Behavior**\n\n\"none\" when there is no weather. (PROCatchem 1.0.436.)\n\n```lua\nif getWeather() == \"rain\" then return useMove(\"Surf\") end\n```"
+      responses:
+        '200':
+          description: "Lua return value: \"none\", \"sun\", \"rain\", \"sandstorm\", \"hail\", \"snow\", \"harshsun\", \"heavyrain\" or \"strongwinds\""
+          content:
+            application/json:
+              schema:
+                type: string
+      x-lua-signature: "result = getWeather()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if getWeather() == \"rain\" then return useMove(\"Surf\") end"
+  /lua/battle-state/getweatherturnsleft:
+    post:
+      tags:
+      - Battle state
+      operationId: getWeatherTurnsLeft
+      summary: getWeatherTurnsLeft()
+      description: "**Lua global function**\n\n```lua\nresult = getWeatherTurnsLeft()\n```\n\nTurns left for the current weather, including the current turn.\n\n**Practical scenario**\n\nBattle only.\n\n**Behavior**\n\n-1 when there is no weather, it does not end, or it is unknown. (PROCatchem 1.0.436.)\n\n```lua\nif getWeatherTurnsLeft() == 1 then log(\"weather ends this turn\") end\n```"
+      responses:
+        '200':
+          description: "Lua return value: turns left including the current one; -1 = none / no end / unknown"
+          content:
+            application/json:
+              schema:
+                type: integer
+      x-lua-signature: "result = getWeatherTurnsLeft()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if getWeatherTurnsLeft() == 1 then log(\"weather ends this turn\") end"
+  /lua/battle-state/getterrain:
+    post:
+      tags:
+      - Battle state
+      operationId: getTerrain
+      summary: getTerrain()
+      description: "**Lua global function**\n\n```lua\nresult = getTerrain()\n```\n\nCurrent battle terrain.\n\n**Practical scenario**\n\nBattle only.\n\n**Behavior**\n\n\"unknown\" when a terrain is up but could not be named yet. (PROCatchem 1.0.436.)\n\n```lua\nif getTerrain() == \"psychic\" then return useMove(\"Psychic\") end\n```"
+      responses:
+        '200':
+          description: "Lua return value: \"none\", \"electric\", \"grassy\", \"misty\", \"psychic\" or \"unknown\""
+          content:
+            application/json:
+              schema:
+                type: string
+      x-lua-signature: "result = getTerrain()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if getTerrain() == \"psychic\" then return useMove(\"Psychic\") end"
+  /lua/battle-state/getterrainturnsleft:
+    post:
+      tags:
+      - Battle state
+      operationId: getTerrainTurnsLeft
+      summary: getTerrainTurnsLeft()
+      description: "**Lua global function**\n\n```lua\nresult = getTerrainTurnsLeft()\n```\n\nTurns left for the current terrain, including the current turn.\n\n**Practical scenario**\n\nBattle only.\n\n**Behavior**\n\n-1 when there is no terrain or it is unknown. (PROCatchem 1.0.436.)\n\n```lua\nif getTerrainTurnsLeft() > 0 then log(\"terrain up\") end\n```"
+      responses:
+        '200':
+          description: "Lua return value: turns left including the current one; -1 = none / unknown"
+          content:
+            application/json:
+              schema:
+                type: integer
+      x-lua-signature: "result = getTerrainTurnsLeft()"
+      x-codeSamples:
+      - lang: Lua
+        source: "if getTerrainTurnsLeft() > 0 then log(\"terrain up\") end"
+  /lua/chat/setprivatemessagestatus:
+    post:
+      tags:
+      - Chat
+      operationId: setPrivateMessageStatus
+      summary: setPrivateMessageStatus()
+      description: "**Lua global function**\n\n```lua\nresult = setPrivateMessageStatus(status)\n```\n\nSets your private message status (kept after reconnect).\n\n**Practical scenario**\n\nCall once in onStart().\n\n**Behavior**\n\nReturns false for an unknown status. (PROCatchem 1.0.423.)\n\n```lua\nfunction onStart()\n    setPrivateMessageStatus(\"away\")\nend\n```"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  description: "\"online\", \"away\" or \"offline\"."
+              required:
+              - status
+      responses:
+        '200':
+          description: "Lua return value: true when applied"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = setPrivateMessageStatus(status)"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onStart()\n    setPrivateMessageStatus(\"away\")\nend"
+  /lua/chat/replyprivatemessage:
+    post:
+      tags:
+      - Chat
+      operationId: replyPrivateMessage
+      summary: replyPrivateMessage()
+      description: "**Lua global function**\n\n```lua\nresult = replyPrivateMessage(text [, delay])\n```\n\nReplies once per private message box; with a list, a random text is used.\n\n**Practical scenario**\n\nUse it inside onPrivateMessage(): it only acts on that player's box.\n\n**Behavior**\n\nEach player gets their own random delay. A box is answered once. (PROCatchem 1.0.423.)\n\n```lua\nfunction onPrivateMessage(sender, message)\n    return replyPrivateMessage({\"brb\", \"busy now\"}, 3, 8)\nend\n```"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  description: "Text, or a table of texts (one is picked at random)."
+                delay:
+                  type: array
+                  items: {}
+                  description: "Seconds before sending: one number, or min and max for a random delay."
+              required:
+              - text
+      responses:
+        '200':
+          description: "Lua return value: true when the reply was queued"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = replyPrivateMessage(text [, delay])"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onPrivateMessage(sender, message)\n    return replyPrivateMessage({\"brb\", \"busy now\"}, 3, 8)\nend"
+  /lua/chat/closeprivatemessage:
+    post:
+      tags:
+      - Chat
+      operationId: closePrivateMessage
+      summary: closePrivateMessage()
+      description: "**Lua global function**\n\n```lua\nresult = closePrivateMessage([delay])\n```\n\nCloses the private message box after the delay.\n\n**Practical scenario**\n\nInside onPrivateMessage(), usually after a reply.\n\n**Behavior**\n\nActs on the box of the player who wrote. (PROCatchem 1.0.423.)\n\n```lua\nfunction onPrivateMessage(sender, message)\n    return replyPrivateMessage(\"busy\") and closePrivateMessage(2, 5)\nend\n```"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                delay:
+                  type: array
+                  items: {}
+                  description: "Seconds before closing: one number, or min and max."
+      responses:
+        '200':
+          description: "Lua return value: true when the close was queued"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = closePrivateMessage([delay])"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onPrivateMessage(sender, message)\n    return replyPrivateMessage(\"busy\") and closePrivateMessage(2, 5)\nend"
+  /lua/chat/delay:
+    post:
+      tags:
+      - Chat
+      operationId: delay
+      summary: delay()
+      description: "**Lua global function**\n\n```lua\nresult = delay(seconds)\n```\n\nWaits before the next reply / close of this private message box.\n\n**Practical scenario**\n\nChain it with \"and\" inside onPrivateMessage().\n\n**Behavior**\n\nAlways returns true. (PROCatchem 1.0.423.)\n\n```lua\nfunction onPrivateMessage(sender, message)\n    return delay(3, 8) and replyPrivateMessage({\"brb\", \"busy now\"})\n        and delay(2, 5) and closePrivateMessage()\nend\n```"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seconds:
+                  type: array
+                  items: {}
+                  description: "One number, or min and max for a random wait."
+              required:
+              - seconds
+      responses:
+        '200':
+          description: "Lua return value: always true (chains with \"and\")"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = delay(seconds)"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onPrivateMessage(sender, message)\n    return delay(3, 8) and replyPrivateMessage({\"brb\", \"busy now\"})\n        and delay(2, 5) and closePrivateMessage()\nend"
+  /lua/items-and-shop/openlootbox:
+    post:
+      tags:
+      - Items and shop
+      operationId: openLootbox
+      summary: openLootbox()
+      description: "**Lua global function**\n\n```lua\nresult = openLootbox(itemName [, count])\n```\n\nOpens your chests with this name (PvP chests); the rewards are written in the log.\n\n**Practical scenario**\n\nOut of battle, in onPathAction(). Every item id with that name is opened.\n\n**Behavior**\n\nFails when no chest with that name is in the inventory. (PROCatchem 1.0.438.)\n\n```lua\nfunction onPathAction()\n    if hasItem(\"PvP Chest\") then return openLootbox(\"PvP Chest\") end\n    return moveToGrass()\nend\n```"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                itemName:
+                  type: string
+                  description: "Chest name, e.g. \"PvP Chest\"."
+                count:
+                  type: integer
+                  description: "How many to open. Omitted or 0: all of them."
+              required:
+              - itemName
+      responses:
+        '200':
+          description: "Lua return value: true when the open request was sent"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = openLootbox(itemName [, count])"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onPathAction()\n    if hasItem(\"PvP Chest\") then return openLootbox(\"PvP Chest\") end\n    return moveToGrass()\nend"
+  /lua/path-actions/expectmaptransition:
+    post:
+      tags:
+      - Path actions
+      operationId: expectMapTransition
+      summary: expectMapTransition()
+      description: "**Lua global function**\n\n```lua\nresult = expectMapTransition(mapName)\n```\n\nAnnounces a known transport so Teleport Reaction does not stop the bot (valid for 8 seconds).\n\n**Practical scenario**\n\nCall right before an action that moves you to another map in an unusual way.\n\n**Behavior**\n\nNot an action. NPC transports recorded in link_graph_v3.txt (1.0.450) are recognised without it. (PROCatchem 1.0.448.)\n\n```lua\nfunction onPathAction()\n    expectMapTransition(\"Mt. Silver Exterior\")\n    return talkToNpcOnCell(14, 30, 2)\nend\n```"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                mapName:
+                  type: string
+                  description: "Exact name of the map the next transport will move you to."
+              required:
+              - mapName
+      responses:
+        '200':
+          description: "Lua return value: true when noted"
+          content:
+            application/json:
+              schema:
+                type: boolean
+      x-lua-signature: "result = expectMapTransition(mapName)"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onPathAction()\n    expectMapTransition(\"Mt. Silver Exterior\")\n    return talkToNpcOnCell(14, 30, 2)\nend"
+  /lua/callbacks/onPrivateMessage:
+    post:
+      tags:
+      - Lifecycle callbacks
+      operationId: onPrivateMessage
+      summary: onPrivateMessage()
+      description: "**Callback**\n\n```lua\nfunction onPrivateMessage(sender, message)\n```\n\nCalled when someone sends you a private message.\n\n**Practical scenario**\n\nInside it, replyPrivateMessage / closePrivateMessage / delay only act on that player's box; each player gets their own random delay.\n\n**Behavior**\n\nA third argument carries the conversation name. (PROCatchem 1.0.423.)\n\n```lua\nfunction onPrivateMessage(sender, message)\n    return delay(3, 8) and replyPrivateMessage({\"brb\", \"busy now\"})\n        and delay(2, 5) and closePrivateMessage()\nend\n```"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sender:
+                  type: string
+                  description: "Player who wrote."
+                message:
+                  type: string
+                  description: "Message text (colour tags removed)."
+              required:
+              - sender
+              - message
+      responses:
+        '200':
+          description: "Lua return value."
+      x-lua-signature: "function onPrivateMessage(sender, message)"
+      x-codeSamples:
+      - lang: Lua
+        source: "function onPrivateMessage(sender, message)\n    return delay(3, 8) and replyPrivateMessage({\"brb\", \"busy now\"})\n        and delay(2, 5) and closePrivateMessage()\nend"

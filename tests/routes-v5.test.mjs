@@ -369,7 +369,7 @@ test('an EV table that is finished ends the run', () => {
   assert.match(result.lua, /fatal\("Every spread is done\."\)/);
 });
 
-test('v2 cave self-warp is rejected instead of selecting an arbitrary map-only hop', () => {
+test('cave self-warp: every exit is listed, nearest to the Pokécenter first, tried where the bot stands', () => {
   const { graph } = LinkGraph.parse([
     'PROCATCHEM-LINKGRAPH\tv2',
     'Cave\t2\t3\tCave\t20\t10\tconfirmed\t2026-10-13T00:00:00Z',
@@ -379,7 +379,11 @@ test('v2 cave self-warp is rejected instead of selecting an arbitrary map-only h
   const config = normaliseConfig({ route: {
     kind: 'route', farmMap: 'Cave', pokecenterMap: 'Pokecenter Cave',
   }});
-  const { plan } = generateScript(config, graph);
-  assert.ok(plan.problems.some((problem) => /position-aware routing/.test(problem)),
-    'do not emit a guessed warp choice when cave sectors share one map name');
+  const { plan, lua } = generateScript(config, graph);
+  assert.deepEqual(plan.problems, []);
+  assert.ok(plan.v3, 'same-map warps use position-aware planning');
+  const table = lua.match(/local TO_HEAL = \{[\s\S]*?\n\}/)?.[0] ?? '';
+  assert.match(table, /Cave = \{\n {8}\{ 25, 10 \},[^\n]*\n {8}\{ 2, 3 \},/,
+    'the direct exit first, the inner warp second; walk() takes the first reachable one');
+  assert.match(lua, /for _, hop in ipairs\(list\) do/);
 });

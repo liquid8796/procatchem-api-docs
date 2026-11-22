@@ -553,6 +553,50 @@ end
 
 
 
+## onPrivateMessage()
+
+~~~ lua
+function onPrivateMessage(sender, message)
+    return delay(3, 8) and replyPrivateMessage({"brb", "busy now"})
+        and delay(2, 5) and closePrivateMessage()
+end
+~~~
+
+**Signature**
+
+`function onPrivateMessage(sender, message)`
+
+Called when someone sends you a private message.
+
+**Practical scenario**
+
+Inside it, replyPrivateMessage / closePrivateMessage / delay only act on that player's box; each player gets their own random delay.
+
+**Behavior**
+
+A third argument carries the conversation name. (PROCatchem 1.0.423.)
+
+```lua
+function onPrivateMessage(sender, message)
+    return delay(3, 8) and replyPrivateMessage({"brb", "busy now"})
+        and delay(2, 5) and closePrivateMessage()
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`sender` | `string` | yes | Player who wrote.
+`message` | `string` | yes | Message text (colour tags removed).
+
+### Returns
+
+`void`
+
+<small>Source key: `POST /lua/callbacks/onPrivateMessage`</small>
+
+
 # Core utilities
 
 ## log()
@@ -5047,6 +5091,50 @@ end
 
 
 
+## openLootbox()
+
+~~~ lua
+function onPathAction()
+    if hasItem("PvP Chest") then return openLootbox("PvP Chest") end
+    return moveToGrass()
+end
+~~~
+
+**Signature**
+
+`result = openLootbox(itemName [, count])`
+
+Opens your chests with this name (PvP chests); the rewards are written in the log.
+
+**Practical scenario**
+
+Out of battle, in onPathAction(). Every item id with that name is opened.
+
+**Behavior**
+
+Fails when no chest with that name is in the inventory. (PROCatchem 1.0.438.)
+
+```lua
+function onPathAction()
+    if hasItem("PvP Chest") then return openLootbox("PvP Chest") end
+    return moveToGrass()
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`itemName` | `string` | yes | Chest name, e.g. "PvP Chest".
+`count` | `integer` | no | How many to open. Omitted or 0: all of them.
+
+### Returns
+
+`boolean` — true when the open request was sent.
+
+<small>Source key: `POST /lua/items-and-shop/openlootbox`</small>
+
+
 # PC storage
 
 ## getCurrentPCBoxId()
@@ -8485,6 +8573,291 @@ end
 
 
 
+## canMegaEvolve()
+
+~~~ lua
+if canMegaEvolve() then megaEvolve() end
+~~~
+
+**Signature**
+
+`result = canMegaEvolve()`
+
+True when the active Pokémon holds its own Mega Stone and Mega Evolution was not used yet in this battle.
+
+**Practical scenario**
+
+Battle only. Check it before megaEvolve().
+
+**Behavior**
+
+Returns false outside battle conditions that allow Mega Evolution. (PROCatchem 1.0.421.)
+
+```lua
+if canMegaEvolve() then megaEvolve() end
+```
+
+### Returns
+
+`boolean` — true when Mega Evolution is possible.
+
+<small>Source key: `POST /lua/battle-state/canmegaevolve`</small>
+
+
+## hasMegaEvolved()
+
+~~~ lua
+if not hasMegaEvolved() and canMegaEvolve() then megaEvolve() end
+~~~
+
+**Signature**
+
+`result = hasMegaEvolved()`
+
+True when Mega Evolution was already used in this battle.
+
+**Practical scenario**
+
+Battle only.
+
+**Behavior**
+
+Resets when a new battle starts. (PROCatchem 1.0.421.)
+
+```lua
+if not hasMegaEvolved() and canMegaEvolve() then megaEvolve() end
+```
+
+### Returns
+
+`boolean` — true when Mega was already used this battle.
+
+<small>Source key: `POST /lua/battle-state/hasmegaevolved`</small>
+
+
+## canZMove()
+
+~~~ lua
+if canZMove() then return useZMove() end
+~~~
+
+**Signature**
+
+`result = canZMove([moveName])`
+
+True when a Z-Move is possible (optionally with that move).
+
+**Practical scenario**
+
+Battle only.
+
+**Behavior**
+
+False when the Z-Move was used, no crystal is held, or no fitting move has PP. (PROCatchem 1.0.421.)
+
+```lua
+if canZMove() then return useZMove() end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`moveName` | `string` | no | Check this move only. Omitted: any fitting move.
+
+### Returns
+
+`boolean` — true when a Z-Move is possible.
+
+<small>Source key: `POST /lua/battle-state/canzmove`</small>
+
+
+## hasUsedZMove()
+
+~~~ lua
+if not hasUsedZMove() and canZMove() then return useZMove() end
+~~~
+
+**Signature**
+
+`result = hasUsedZMove()`
+
+True when the Z-Move was already used in this battle.
+
+**Practical scenario**
+
+Battle only.
+
+**Behavior**
+
+Resets when a new battle starts. (PROCatchem 1.0.421.)
+
+```lua
+if not hasUsedZMove() and canZMove() then return useZMove() end
+```
+
+### Returns
+
+`boolean` — true when the Z-Move was already used.
+
+<small>Source key: `POST /lua/battle-state/hasusedzmove`</small>
+
+
+## isTeamPreview()
+
+~~~ lua
+if isTeamPreview() then return teamPreviewReady(1) end
+~~~
+
+**Signature**
+
+`result = isTeamPreview()`
+
+True while the team preview of a normal challenge is open.
+
+**Practical scenario**
+
+Use it in onBattleAction() before teamPreviewReady().
+
+**Behavior**
+
+False in wild, NPC and random PvP battles without preview. (PROCatchem 1.0.425.)
+
+```lua
+if isTeamPreview() then return teamPreviewReady(1) end
+```
+
+### Returns
+
+`boolean` — true while the team preview is open.
+
+<small>Source key: `POST /lua/battle-state/isteampreview`</small>
+
+
+## getWeather()
+
+~~~ lua
+if getWeather() == "rain" then return useMove("Surf") end
+~~~
+
+**Signature**
+
+`result = getWeather()`
+
+Current battle weather.
+
+**Practical scenario**
+
+Battle only. Display data read from the battle text.
+
+**Behavior**
+
+"none" when there is no weather. (PROCatchem 1.0.436.)
+
+```lua
+if getWeather() == "rain" then return useMove("Surf") end
+```
+
+### Returns
+
+`string` — "none", "sun", "rain", "sandstorm", "hail", "snow", "harshsun", "heavyrain" or "strongwinds".
+
+<small>Source key: `POST /lua/battle-state/getweather`</small>
+
+
+## getWeatherTurnsLeft()
+
+~~~ lua
+if getWeatherTurnsLeft() == 1 then log("weather ends this turn") end
+~~~
+
+**Signature**
+
+`result = getWeatherTurnsLeft()`
+
+Turns left for the current weather, including the current turn.
+
+**Practical scenario**
+
+Battle only.
+
+**Behavior**
+
+-1 when there is no weather, it does not end, or it is unknown. (PROCatchem 1.0.436.)
+
+```lua
+if getWeatherTurnsLeft() == 1 then log("weather ends this turn") end
+```
+
+### Returns
+
+`integer` — turns left including the current one; -1 = none / no end / unknown.
+
+<small>Source key: `POST /lua/battle-state/getweatherturnsleft`</small>
+
+
+## getTerrain()
+
+~~~ lua
+if getTerrain() == "psychic" then return useMove("Psychic") end
+~~~
+
+**Signature**
+
+`result = getTerrain()`
+
+Current battle terrain.
+
+**Practical scenario**
+
+Battle only.
+
+**Behavior**
+
+"unknown" when a terrain is up but could not be named yet. (PROCatchem 1.0.436.)
+
+```lua
+if getTerrain() == "psychic" then return useMove("Psychic") end
+```
+
+### Returns
+
+`string` — "none", "electric", "grassy", "misty", "psychic" or "unknown".
+
+<small>Source key: `POST /lua/battle-state/getterrain`</small>
+
+
+## getTerrainTurnsLeft()
+
+~~~ lua
+if getTerrainTurnsLeft() > 0 then log("terrain up") end
+~~~
+
+**Signature**
+
+`result = getTerrainTurnsLeft()`
+
+Turns left for the current terrain, including the current turn.
+
+**Practical scenario**
+
+Battle only.
+
+**Behavior**
+
+-1 when there is no terrain or it is unknown. (PROCatchem 1.0.436.)
+
+```lua
+if getTerrainTurnsLeft() > 0 then log("terrain up") end
+```
+
+### Returns
+
+`integer` — turns left including the current one; -1 = none / unknown.
+
+<small>Source key: `POST /lua/battle-state/getterrainturnsleft`</small>
+
+
 # Path actions
 
 ## moveToCell()
@@ -8825,43 +9198,40 @@ end
 
 ~~~ lua
 function onPathAction()
-    function onPathAction()
-    local result = talkToNpc("Nurse Joy")
-    return
-end
-    return
+    return talkToNpc("Old Man", 1)
 end
 ~~~
 
 **Signature**
 
-`result = talkToNpc(npcName)`
+`result = talkToNpc(npcName [, answer...])`
 
-Moves then talk to NPC specified by its name.
+Moves then talks to the NPC with that name; optional answers as in talkToNpcOnCell.
 
 **Practical scenario**
 
-Use this in `onPathAction()` and return immediately so only one overworld action is issued in the frame.
+Use it in onPathAction() and return its result.
+
+**Behavior**
+
+Fatal when no NPC with that name is on the map. (PROCatchem 1.0.450.)
 
 ```lua
 function onPathAction()
-    function onPathAction()
-    local result = talkToNpc("Nurse Joy")
-    return
-end
-    return
+    return talkToNpc("Old Man", 1)
 end
 ```
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---:|---|
-| `npcName` | `string` | yes | Exact or documented NPC name. |
+Name | Type | Required | Description
+--- | --- | --- | ---
+`npcName` | `string` | yes | NPC name.
+`answers` | `array` | no | Answers for the choice prompts, as in talkToNpcOnCell.
 
 ### Returns
 
-`boolean` — example: `true`
+`boolean` — true when the bot starts walking / talking.
 
 <small>Source key: `POST /lua/path-actions/talktonpc`</small>
 
@@ -8870,44 +9240,43 @@ end
 
 ~~~ lua
 function onPathAction()
-    function onPathAction()
-    local result = talkToNpcOnCell(10, 15)
-    return
-end
-    return
+    -- Indigo Plateau Diglett: option 2 = Mt. Silver Exterior
+    return talkToNpcOnCell(14, 30, 2)
 end
 ~~~
 
 **Signature**
 
-`result = talkToNpcOnCell(cellX, cellY)`
+`result = talkToNpcOnCell(cellX, cellY [, answer...])`
 
-Moves then talk to NPC located on the specified cell.
+Moves then talks to the NPC on the cell; optional answers pick the choices of that conversation.
 
 **Practical scenario**
 
-Use this in `onPathAction()` and return immediately so only one overworld action is issued in the frame.
+Use it in onPathAction() and return its result. NPC transports (stones, burrows, Diglett holes) use the answers recorded in link_graph_v3.txt.
+
+**Behavior**
+
+The answers are queued only when the talk packet is sent, so walking to the NPC cannot hand them to another dialog. Older PROCatchem ignores the extra arguments (option 1). (PROCatchem 1.0.450.)
 
 ```lua
 function onPathAction()
-    function onPathAction()
-    local result = talkToNpcOnCell(10, 15)
-    return
-end
-    return
+    -- Indigo Plateau Diglett: option 2 = Mt. Silver Exterior
+    return talkToNpcOnCell(14, 30, 2)
 end
 ```
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---:|---|
-| `cellX` | `integer` | yes | Value passed to the `cellX` parameter. |
-| `cellY` | `integer` | yes | Value passed to the `cellY` parameter. |
+Name | Type | Required | Description
+--- | --- | --- | ---
+`cellX` | `integer` | yes | NPC cell X.
+`cellY` | `integer` | yes | NPC cell Y.
+`answers` | `array` | no | Answers for this conversation's choice prompts, in order: option numbers (1..) or option texts, or one table of them.
 
 ### Returns
 
-`boolean` — example: `true`
+`boolean` — true when the bot starts walking / talking.
 
 <small>Source key: `POST /lua/path-actions/talktonpconcell`</small>
 
@@ -9263,43 +9632,41 @@ end
 
 ~~~ lua
 function onPathAction()
-    function onPathAction()
-    local result = releasePokemonFromTeam(1)
-    return
-end
-    return
+    if getTeamSize() > 1 and getPokemonLevel(6) < 5 then return releasePokemonFromTeam(6) end
+    return moveToGrass()
 end
 ~~~
 
 **Signature**
 
-`result = releasePokemonFromTeam(pokemonUid)`
+`result = releasePokemonFromTeam(slot)`
 
-Releases the specified pokemon in the team.
+Releases the team Pokémon in slot 1-6. It no longer needs the PC open.
 
 **Practical scenario**
 
-Use this in `onPathAction()` and return immediately so only one overworld action is issued in the frame.
+Out of battle.
+
+**Behavior**
+
+Not possible in battle, and never your last Pokémon. (PROCatchem 1.0.438.)
 
 ```lua
 function onPathAction()
-    function onPathAction()
-    local result = releasePokemonFromTeam(1)
-    return
-end
-    return
+    if getTeamSize() > 1 and getPokemonLevel(6) < 5 then return releasePokemonFromTeam(6) end
+    return moveToGrass()
 end
 ```
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---:|---|
-| `pokemonUid` | `integer` | yes | Stable Pokémon database/unique identifier returned by the corresponding query API. |
+Name | Type | Required | Description
+--- | --- | --- | ---
+`slot` | `integer` | yes | Team slot 1-6.
 
 ### Returns
 
-`boolean` — example: `true`
+`boolean` — true when the release was sent.
 
 <small>Source key: `POST /lua/path-actions/releasepokemonfromteam`</small>
 
@@ -9617,14 +9984,57 @@ end
 
 
 
+## expectMapTransition()
+
+~~~ lua
+function onPathAction()
+    expectMapTransition("Mt. Silver Exterior")
+    return talkToNpcOnCell(14, 30, 2)
+end
+~~~
+
+**Signature**
+
+`result = expectMapTransition(mapName)`
+
+Announces a known transport so Teleport Reaction does not stop the bot (valid for 8 seconds).
+
+**Practical scenario**
+
+Call right before an action that moves you to another map in an unusual way.
+
+**Behavior**
+
+Not an action. NPC transports recorded in link_graph_v3.txt (1.0.450) are recognised without it. (PROCatchem 1.0.448.)
+
+```lua
+function onPathAction()
+    expectMapTransition("Mt. Silver Exterior")
+    return talkToNpcOnCell(14, 30, 2)
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`mapName` | `string` | yes | Exact name of the map the next transport will move you to.
+
+### Returns
+
+`boolean` — true when noted.
+
+<small>Source key: `POST /lua/path-actions/expectmaptransition`</small>
+
+
 # Dialog functions
 
 ## pushDialogAnswer()
 
 ~~~ lua
 function onPathAction()
-    pushDialogAnswer("Yes")
-    talkToNpc("Nurse Joy")
+    pushDialogAnswer("Mt. Silver Exterior")
+    return talkToNpcOnCell(11, 5)
 end
 ~~~
 
@@ -9636,27 +10046,30 @@ Adds the specified answer to the answer queue. It will be used in the next dialo
 
 **Practical scenario**
 
-Queue the expected answer before interacting with the NPC that will open the dialog.
+Prefer the answers of talkToNpcOnCell / talkToNpc: they are queued when the talk starts.
+
+**Behavior**
+
+Since 1.0.450 queued answers survive a "continue" page before the question; they are cleared when the conversation ends. Text also matches without the number and colour tags ("Route 22" = "1. Route 22"). (PROCatchem 1.0.450.)
 
 ```lua
 function onPathAction()
-    pushDialogAnswer("Yes")
-    talkToNpc("Nurse Joy")
+    pushDialogAnswer("Mt. Silver Exterior")
+    return talkToNpcOnCell(11, 5)
 end
 ```
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---:|---|
-| `answerValue` | `LuaValue` | yes | Any Lua value. |
+Name | Type | Required | Description
+--- | --- | --- | ---
+`answerValue` | `any` | yes | Option number (1..) or option text.
 
 ### Returns
 
 `void`
 
 <small>Source key: `POST /lua/dialog-functions/pushdialoganswer`</small>
-
 
 
 # Battle actions
@@ -10029,6 +10442,203 @@ end
 
 
 
+## megaEvolve()
+
+~~~ lua
+function onBattleAction()
+    if canMegaEvolve() then megaEvolve() end
+    return attack()
+end
+~~~
+
+**Signature**
+
+`result = megaEvolve()`
+
+Turns Mega Evolution on for the NEXT move of the active Pokémon.
+
+**Practical scenario**
+
+Battle only. It is not an action: call a move (attack(), useMove(...)) right after it in the same onBattleAction().
+
+**Behavior**
+
+Returns false when the active Pokémon cannot Mega Evolve (no own Mega Stone, already used this battle). The Mega Evolution is sent together with the next move. (PROCatchem 1.0.421.)
+
+```lua
+function onBattleAction()
+    if canMegaEvolve() then megaEvolve() end
+    return attack()
+end
+```
+
+### Returns
+
+`boolean` — true when Mega Evolution was armed.
+
+<small>Source key: `POST /lua/battle-actions/megaevolve`</small>
+
+
+## zMove()
+
+~~~ lua
+function onBattleAction()
+    if canZMove("Thunderbolt") then zMove() return useMove("Thunderbolt") end
+    return attack()
+end
+~~~
+
+**Signature**
+
+`result = zMove()`
+
+Turns Z-Move on for the next move (only moves that fit the held Z-Crystal can be used).
+
+**Practical scenario**
+
+Battle only, once per battle. Not an action: choose a fitting move right after it.
+
+**Behavior**
+
+Returns false when no Z-Move is possible. Use useZMove() to arm and use it in one call. (PROCatchem 1.0.421.)
+
+```lua
+function onBattleAction()
+    if canZMove("Thunderbolt") then zMove() return useMove("Thunderbolt") end
+    return attack()
+end
+```
+
+### Returns
+
+`boolean` — true when Z-Move was armed.
+
+<small>Source key: `POST /lua/battle-actions/zmove`</small>
+
+
+## useZMove()
+
+~~~ lua
+function onBattleAction()
+    if canZMove() then return useZMove() end
+    return attack()
+end
+~~~
+
+**Signature**
+
+`result = useZMove([moveName])`
+
+Uses a Z-Move right away; without a name it picks the strongest move that fits the crystal.
+
+**Practical scenario**
+
+Battle only, once per battle. Return its result from onBattleAction().
+
+**Behavior**
+
+Returns false when no Z-Move is possible (no crystal, no fitting move with PP, already used). (PROCatchem 1.0.421.)
+
+```lua
+function onBattleAction()
+    if canZMove() then return useZMove() end
+    return attack()
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`moveName` | `string` | no | Move that fits the Z-Crystal. Omitted: the strongest fitting move.
+
+### Returns
+
+`boolean` — true when the Z-Move was sent.
+
+<small>Source key: `POST /lua/battle-actions/usezmove`</small>
+
+
+## cancelBattleChoice()
+
+~~~ lua
+function onBattleAction()
+    if wrongMoveSent then return cancelBattleChoice() end
+    return attack()
+end
+~~~
+
+**Signature**
+
+`result = cancelBattleChoice()`
+
+Takes back the move / switch you sent this turn while the opponent is still choosing (PvP only).
+
+**Practical scenario**
+
+PvP battles only. In NPC and wild battles the server answers at once, so there is nothing to cancel.
+
+**Behavior**
+
+Returns false outside PvP or when no choice is pending. (PROCatchem 1.0.433.)
+
+```lua
+function onBattleAction()
+    if wrongMoveSent then return cancelBattleChoice() end
+    return attack()
+end
+```
+
+### Returns
+
+`boolean` — true when the cancel was sent.
+
+<small>Source key: `POST /lua/battle-actions/cancelbattlechoice`</small>
+
+
+## teamPreviewReady()
+
+~~~ lua
+function onBattleAction()
+    if isTeamPreview() then return teamPreviewReady(2) end
+    return attack()
+end
+~~~
+
+**Signature**
+
+`result = teamPreviewReady([slot])`
+
+Presses Ready in the team preview of a normal challenge, with the given team slot as your lead.
+
+**Practical scenario**
+
+Call while isTeamPreview() is true. It can be called again to change the lead before the battle starts.
+
+**Behavior**
+
+Returns false when no team preview is open or the slot is invalid. (PROCatchem 1.0.425.)
+
+```lua
+function onBattleAction()
+    if isTeamPreview() then return teamPreviewReady(2) end
+    return attack()
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`slot` | `integer` | no | Team slot 1-6 to lead with. Omitted: the first Pokémon.
+
+### Returns
+
+`boolean` — true when Ready was sent.
+
+<small>Source key: `POST /lua/battle-actions/teampreviewready`</small>
+
+
 # Bot configuration
 
 ## setAfk()
@@ -10076,42 +10686,41 @@ end
 
 ~~~ lua
 function onStart()
-    function onStart()
-    local result = setAfkTimeout(1)
-end
+    setAfkTimeout(300)
 end
 ~~~
 
 **Signature**
 
-`result = setAfkTimeout(value)`
+`result = setAfkTimeout(seconds)`
 
-Sets afk timeout for BOT
+Same as setAfk(seconds); available in every PROCatchem build since 1.0.447 (the Script Builder uses it).
 
 **Practical scenario**
 
-Set this during startup or when changing modes, rather than writing it every frame.
+Call in onStart().
+
+**Behavior**
+
+Before 1.0.447 it existed only in DEBUG builds. (PROCatchem 1.0.447.)
 
 ```lua
 function onStart()
-    function onStart()
-    local result = setAfkTimeout(1)
-end
+    setAfkTimeout(300)
 end
 ```
 
 ### Parameters
 
-| Name | Type | Required | Description |
-|---|---|---:|---|
-| `value` | `integer` | yes | Value to store or send. |
+Name | Type | Required | Description
+--- | --- | --- | ---
+`seconds` | `integer` | yes | AFK timeout in seconds.
 
 ### Returns
 
-`boolean` — example: `true`
+`boolean` — true when applied.
 
 <small>Source key: `POST /lua/bot-configuration/setafktimeout`</small>
-
 
 
 # Move learning actions
@@ -10875,6 +11484,173 @@ end
 
 <small>Source key: `POST /lua/chat/closechannel`</small>
 
+
+
+## setPrivateMessageStatus()
+
+~~~ lua
+function onStart()
+    setPrivateMessageStatus("away")
+end
+~~~
+
+**Signature**
+
+`result = setPrivateMessageStatus(status)`
+
+Sets your private message status (kept after reconnect).
+
+**Practical scenario**
+
+Call once in onStart().
+
+**Behavior**
+
+Returns false for an unknown status. (PROCatchem 1.0.423.)
+
+```lua
+function onStart()
+    setPrivateMessageStatus("away")
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`status` | `string` | yes | "online", "away" or "offline".
+
+### Returns
+
+`boolean` — true when applied.
+
+<small>Source key: `POST /lua/chat/setprivatemessagestatus`</small>
+
+
+## replyPrivateMessage()
+
+~~~ lua
+function onPrivateMessage(sender, message)
+    return replyPrivateMessage({"brb", "busy now"}, 3, 8)
+end
+~~~
+
+**Signature**
+
+`result = replyPrivateMessage(text [, delay])`
+
+Replies once per private message box; with a list, a random text is used.
+
+**Practical scenario**
+
+Use it inside onPrivateMessage(): it only acts on that player's box.
+
+**Behavior**
+
+Each player gets their own random delay. A box is answered once. (PROCatchem 1.0.423.)
+
+```lua
+function onPrivateMessage(sender, message)
+    return replyPrivateMessage({"brb", "busy now"}, 3, 8)
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`text` | `any` | yes | Text, or a table of texts (one is picked at random).
+`delay` | `array` | no | Seconds before sending: one number, or min and max for a random delay.
+
+### Returns
+
+`boolean` — true when the reply was queued.
+
+<small>Source key: `POST /lua/chat/replyprivatemessage`</small>
+
+
+## closePrivateMessage()
+
+~~~ lua
+function onPrivateMessage(sender, message)
+    return replyPrivateMessage("busy") and closePrivateMessage(2, 5)
+end
+~~~
+
+**Signature**
+
+`result = closePrivateMessage([delay])`
+
+Closes the private message box after the delay.
+
+**Practical scenario**
+
+Inside onPrivateMessage(), usually after a reply.
+
+**Behavior**
+
+Acts on the box of the player who wrote. (PROCatchem 1.0.423.)
+
+```lua
+function onPrivateMessage(sender, message)
+    return replyPrivateMessage("busy") and closePrivateMessage(2, 5)
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`delay` | `array` | no | Seconds before closing: one number, or min and max.
+
+### Returns
+
+`boolean` — true when the close was queued.
+
+<small>Source key: `POST /lua/chat/closeprivatemessage`</small>
+
+
+## delay()
+
+~~~ lua
+function onPrivateMessage(sender, message)
+    return delay(3, 8) and replyPrivateMessage({"brb", "busy now"})
+        and delay(2, 5) and closePrivateMessage()
+end
+~~~
+
+**Signature**
+
+`result = delay(seconds)`
+
+Waits before the next reply / close of this private message box.
+
+**Practical scenario**
+
+Chain it with "and" inside onPrivateMessage().
+
+**Behavior**
+
+Always returns true. (PROCatchem 1.0.423.)
+
+```lua
+function onPrivateMessage(sender, message)
+    return delay(3, 8) and replyPrivateMessage({"brb", "busy now"})
+        and delay(2, 5) and closePrivateMessage()
+end
+```
+
+### Parameters
+
+Name | Type | Required | Description
+--- | --- | --- | ---
+`seconds` | `array` | yes | One number, or min and max for a random wait.
+
+### Returns
+
+`boolean` — always true (chains with "and").
+
+<small>Source key: `POST /lua/chat/delay`</small>
 
 
 # Notifications

@@ -68,13 +68,18 @@ export class LinkGraphTools {
 
       h('p.tool-lead', {
         text: this._app.linkGraph.isEmpty
-          ? t('Nothing loaded. The bot writes maps-cache/link_graph_v2.txt as it walks between maps.')
-          : t('{maps} maps, {confirmed} confirmed, {unverified} unverified, {sameMap} same-map warps.', stats),
+          ? t('Nothing loaded. The bot writes maps-cache/link_graph_v3.txt as it walks between maps.')
+          : t('{maps} maps, {confirmed} confirmed, {unverified} unverified, {sameMap} same-map warps.', stats)
+            + (this._app.linkGraph.hasV3Data()
+              ? ' ' + t('{npc} NPC transports, {splitMaps} maps split into sections.', stats) : ''),
       }),
 
       this._renderSection(t('Edit by hand'), [
         h('p.tool-hint', {
           text: t('LinkGraph v2 (tabs): from map, x, y, to map, spawn x, spawn y, confirmed/legacy-unknown, UTC timestamp. v1 imports as unverified.'),
+        }),
+        h('p.tool-hint', {
+          text: t('LinkGraph v3 adds "npc" rows (talk to an NPC, answer, arrive) and "area" rows (cells reachable on foot), written by PROCatchem 1.0.450 or later.'),
         }),
         this._pasteBox,
         h('div.tool-actions', {}, [
@@ -87,7 +92,7 @@ export class LinkGraphTools {
             onClick: () => this._applyPaste((text) => this._app.replaceLinkGraph(text)),
           }),
           h('button.btn.btn-lcd.btn-quiet', {
-            type: 'button', text: t('Export link_graph_v2.txt'),
+            type: 'button', text: t('Export link graph'),
             onClick: () => this._app.exportLinkGraph(),
           }),
         ]),
@@ -245,6 +250,11 @@ export class LinkGraphTools {
       }
     }
 
+    if (graph.hasV3Data() || graph.hasSameMapWarp(from) || graph.hasSameMapWarp(to)) {
+      this._showTrip(graph, from, to);
+      return;
+    }
+
     const path = graph.findRoute(from, to);
     if (!path) {
       this._showResult(this._routeResult, 'error',
@@ -266,6 +276,30 @@ export class LinkGraphTools {
       h('ol.tool-hops', {}, hops.map((hop) => h('li', {}, [
         h('code', { text: `moveToCell(${hop.x}, ${hop.y})` }),
         h('span', { text: ` ${t('on {from} → {to}', { from: hop.from, to: hop.to })}` }),
+      ]))),
+    ]);
+  }
+
+  /** v3: position-aware search; lists every candidate per map, nearest to the target first. */
+  _showTrip(graph, from, to) {
+    if (from.toLowerCase() === to.toLowerCase()) {
+      this._showResult(this._routeResult, 'ok', t('Both ends are the same map — no travel needed.'));
+      return;
+    }
+    const trip = graph.planTrip(from, to);
+    if (!trip.ok) {
+      this._showResult(this._routeResult, 'error', t('No confirmed path from "{from}" to "{to}" in the link graph (warps and NPC transports). Walk or talk through the missing step once with PROCatchem 1.0.450 or later.', { from, to }));
+      return;
+    }
+    replaceChildren(this._routeResult, [
+      h('p.tool-ok', { text: t('Ways on, per map, nearest to the destination first (the script takes the first one it can reach):') }),
+      h('ol.tool-hops', {}, trip.hops.map((hop) => h('li', {}, [
+        h('code', {
+          text: hop.kind === 'npc'
+            ? `talkToNpcOnCell(${hop.x}, ${hop.y}${hop.answers.length ? ', ' + hop.answers.join(', ') : ''})`
+            : `moveToCell(${hop.x}, ${hop.y})`,
+        }),
+        h('span', { text: ` ${t('on {from} → {to}', { from: hop.from, to: `${hop.to} (${hop.toX}, ${hop.toY})` })}` }),
       ]))),
     ]);
   }

@@ -1,5 +1,34 @@
 # Changelog
 
+## Script Builder — LinkGraph v3 (NPC transports, split maps)
+
+*November 22, 2026*
+
+- Loads maps-cache/link_graph_v3.txt from PROCatchem 1.0.450 (v2 still loads): NPC transports
+  ("npc" rows: talk to an NPC, answer its choices, arrive) and walk areas ("area" rows: cells
+  reachable on foot from each arrival cell).
+- "Pokécenter loop" plans on positions: routes through stones, burrows and Diglett holes with the
+  right answer (`talkToNpcOnCell(x, y, {answers})`), and through other maps when one map is split
+  into sections (Mt. Silver 1F). Each map lists every way on, nearest first; the script takes the
+  first one the bot can reach. A hunting map entered in the wrong section is left first
+  (`FARM_DETOUR`). Plain v2 routes generate the same script as before.
+- Link graph tools: NPC / split-map counts, position-aware route check, v3 export.
+
+## PROCatchem Lua API — v1.0.113 (PROCatchem 1.0.421 – 1.0.450)
+
+*November 22, 2026*
+
+**Added:** megaEvolve, canMegaEvolve, hasMegaEvolved, zMove, useZMove, canZMove, hasUsedZMove,
+cancelBattleChoice (PvP), isTeamPreview, teamPreviewReady, setPrivateMessageStatus,
+replyPrivateMessage, closePrivateMessage, delay, onPrivateMessage (callback), getWeather,
+getWeatherTurnsLeft, getTerrain, getTerrainTurnsLeft, openLootbox, expectMapTransition.
+
+**Changed:** talkToNpcOnCell / talkToNpc take optional dialog answers (1.0.450); pushDialogAnswer
+answers survive "continue" pages and match text without the option number (1.0.450);
+releasePokemonFromTeam no longer needs the PC open (1.0.438); setAfkTimeout in every build (1.0.447).
+
+**Docs:** OpenAPI, Slate reference, static HTML, Script Builder host list and API catalog.
+
 ## Script Builder — LinkGraph v2 sync
 
 *October 13, 2026*

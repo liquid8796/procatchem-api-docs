@@ -15,6 +15,7 @@
 
 import { t } from '../core/i18n.js';
 import { TIME_PERIODS, periodFields, toStringList } from '../domain/config.js';
+import { parseZones } from '../domain/zone.js';
 
 /**
  * @typedef {import('../domain/link-graph.js').LinkGraph} LinkGraph
@@ -106,7 +107,7 @@ export function planRoute(config, linkGraph) {
 
   if (linkGraph.isEmpty) {
     plan.problems.push(
-      t('Load a link_graph_v2.txt before using route mode — without it the builder cannot know '
+      t('Load a link_graph_v3.txt before using route mode — without it the builder cannot know '
         + 'which cell warps between maps.'),
     );
     return plan;
@@ -142,6 +143,12 @@ export function planRoute(config, linkGraph) {
     resolved.push({ destination, farmMap: farm, centre });
   }
   if (plan.problems.length) return plan;
+
+  // LinkGraph v3 (NPC transports, walk areas) or same-map warps: plan on positions.
+  if (linkGraph.hasV3Data() || resolved.some((r) => linkGraph.hasSameMapWarp(r.farmMap)
+      || linkGraph.hasSameMapWarp(r.centre))) {
+    return planV3(config, linkGraph, plan, resolved);
+  }
 
   // Every spot the clock can put the bot on, so a return table can be checked
   // against all of them rather than only against its own leg.
@@ -325,3 +332,92 @@ function resolveLeg(linkGraph, from, to, problems) {
     return [];
   }
 }
+
+/**
+ * LinkGraph v3 planning: (map, arrival cell) states, warps and NPC transports, walk areas.
+ * Each table lists, per map, every way on toward the target ordered by the hops left; the script
+ * takes the first one the bot can reach from where it stands, which also picks the right exit in
+ * a map split into sections. `farmDetour` leaves a wrong section of the hunting map.
+ *
+ * @param {object} config
+ * @param {LinkGraph} linkGraph
+ * @param {RoutePlan} plan
+ * @param {Array<{ destination: object, farmMap: string, centre: string }>} resolved
+ * @returns {RoutePlan}
+ */
+function planV3(config, linkGraph, plan, resolved) {
+  plan.v3 = true;
+  plan.farmDetour = [];
+  plan.unknownAreas = [];
+  const spots = [...new Set(resolved.map((entry) => entry.farmMap))];
+  const unknown = new Set();
+  const detour = new Map();
+  const returns = new Map();
+
+  const wayHome = (centre) => {
+    if (returns.has(centre)) return returns.get(centre);
+    /** @type {Map<string, object>} */
+    const merged = new Map();
+    const sources = plan.recovers ? [spots[0]] : spots.filter((spot) => spot !== centre);
+    for (const spot of sources) {
+      const trip = linkGraph.planTrip(spot, centre, { everywhere: plan.recovers });
+      trip.unknownAreas.forEach((m) => unknown.add(m));
+      if (!trip.ok && spot !== centre) {
+        plan.problems.push(t('No confirmed path from "{from}" to "{to}" in the link graph (warps and NPC transports). Walk or talk through the missing step once with PROCatchem 1.0.450 or later.', { from: spot, to: centre }));
+        continue;
+      }
+      for (const hop of trip.hops) merged.set(hopId(hop), hop);
+    }
+    const hops = [...merged.values()];
+    returns.set(centre, hops);
+    return hops;
+  };
+
+  for (const { destination, farmMap: farm, centre } of resolved) {
+    const zoneText = destination.zones?.length ? destination.zones : toStringList(config.route.zones);
+    const { zones } = parseZones(zoneText);
+    let toFarm = [];
+    if (farm !== centre) {
+      const trip = linkGraph.planTrip(centre, farm, { zones });
+      trip.unknownAreas.forEach((m) => unknown.add(m));
+      if (trip.zoneUnreachable) {
+        plan.problems.push(t('No hunting zone on "{map}" can be reached from the arrival cells the link graph knows. Check the zones, or enter that section once so PROCatchem records it.', { map: farm }));
+      } else if (!trip.ok) {
+        plan.problems.push(t('No confirmed path from "{from}" to "{to}" in the link graph (warps and NPC transports). Walk or talk through the missing step once with PROCatchem 1.0.450 or later.', { from: centre, to: farm }));
+      }
+      toFarm = trip.hops;
+      for (const hop of trip.detour) detour.set(hopId(hop), hop);
+    }
+    plan.legs.push({
+      id: destination.id,
+      guard: destination.guard,
+      farmMap: farm,
+      pokecenterMap: centre,
+      healAction: destination.healAction,
+      healArgs: destination.healArgs,
+      zones: destination.zones,
+      endBehaviour: destination.endBehaviour,
+      toFarm,
+      toHeal: wayHome(centre),
+    });
+  }
+  plan.farmDetour = [...detour.values()];
+  plan.unknownAreas = [...unknown].sort((a, b) => a.localeCompare(b));
+  if (plan.problems.length) return plan;
+
+  const defaultLeg = plan.legs.find((leg) => !leg.guard) ?? plan.legs[0];
+  plan.farmMap = defaultLeg.farmMap;
+  plan.pokecenterMap = defaultLeg.pokecenterMap;
+  plan.toFarm = defaultLeg.toFarm;
+  plan.toHeal = defaultLeg.toHeal;
+  plan.travels = plan.legs.some((leg) => leg.farmMap !== leg.pokecenterMap);
+  plan.walks = plan.travels || plan.legs.some((leg) => leg.toHeal.length > 0);
+  plan.switchesCentre = new Set(plan.legs.map((leg) => leg.pokecenterMap)).size > 1;
+  return plan;
+}
+
+/** @param {object} hop */
+function hopId(hop) {
+  return [hop.from.toLowerCase(), hop.kind, hop.x, hop.y, (hop.answers ?? []).join(',')].join('|');
+}
+
